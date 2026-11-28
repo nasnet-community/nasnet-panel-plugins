@@ -23,6 +23,9 @@
 #   local_port=          the port on the domestic link kept for the plugin's own entry;
 #                        0 while none was picked
 #   local_rules=1|0      the forward from that port to the entry is in place
+#   local_port_own=1     this script takes a port the person gave (router/request)
+#   local_port_taken=    the last port given that another dst-nat rule uses, so the
+#                        entry kept its port; 0 when none
 #   cloud_name=          the router's IP Cloud name; empty when it has none
 #   public_addr=         the router's address as IP Cloud sees it; empty when unknown
 #   ros=                 RouterOS version, like 7.24.5
@@ -42,13 +45,15 @@
 # The plugin says what it wants of the router in small files beside router/state:
 #   router/local     holds "on" while the entry is switched on; absent means off
 #   router/host      a name of the person's own for the entry, when one is set
-#   router/request   "new-port": pick another port once; the script removes the file
+#   router/request   "new-port": pick another port once; "port=N": move to port N, unless
+#                    another dst-nat rule uses it; the script removes the file either way
 # While router/local says on, the script keeps a dst-nat rule from a port on the
 # Domestic-WAN list to the entry, and a second one (with a mangle rule that lets it
 # through) for devices at home that dial the router's own public address. The port is
-# random, 20000 to 60000. It is read from the forward while there is one and from the
-# last report otherwise, so it stays the same through off and on, a firewall reset
-# and a wizard run. When router/local is gone the rules are removed and the port is
+# random, 20000 to 60000, unless the person gave one. It is read from the forward while
+# there is one and from the last report otherwise, so it stays the same through off and
+# on, a firewall reset and a wizard run. A port given that another forward uses is left
+# alone and reported as local_port_taken until the next request. When router/local is gone the rules are removed and the port is
 # still reported. Every rule and list entry carries a comment under
 # nasnet:remote-nodes:local, and only those are ever changed or removed.
 #
@@ -142,10 +147,31 @@
         :do { :if ([/file get ($rnfAsk->0) contents] ~ "^on") do={ :set rnfWant true } } on-error={}
     }
     :local rnfRenew false
+    :local rnfGiven 0
+    :local rnfAsked false
     :local rnfReq [/file find where name=($rnfDir . "/router/request")]
     :if ([:len $rnfReq] > 0) do={
-        :do { :if ([/file get ($rnfReq->0) contents] ~ "^new-port") do={ :set rnfRenew true } } on-error={}
+        :set rnfAsked true
+        :do {
+            :local rnfReqText [/file get ($rnfReq->0) contents]
+            :if ($rnfReqText ~ "^new-port") do={ :set rnfRenew true }
+            :if ($rnfReqText ~ "^port=[0-9]+") do={
+                :local rnfReqEnd [:find $rnfReqText "\n"]
+                :if ([:typeof $rnfReqEnd] != "num") do={ :set rnfReqEnd [:len $rnfReqText] }
+                :set rnfGiven [:tonum [:pick $rnfReqText 5 $rnfReqEnd]]
+            }
+        } on-error={}
+        :if ([:typeof $rnfGiven] != "num") do={ :set rnfGiven 0 }
         :do { /file remove $rnfReq } on-error={}
+    }
+    # the last port given that another forward uses: kept from the last report until the next request
+    :local rnfTaken 0
+    :if ($rnfAsked = false) do={
+        :do {
+            :local rnfAtTaken [:find $rnfOld "local_port_taken="]
+            :if ([:typeof $rnfAtTaken] = "num") do={ :set rnfTaken [:tonum [:pick $rnfOld ($rnfAtTaken + 17) [:find $rnfOld "\n" $rnfAtTaken]]] }
+        } on-error={}
+        :if ([:typeof $rnfTaken] != "num") do={ :set rnfTaken 0 }
     }
 
     # its port: the forward's, else the one in the last report
@@ -159,6 +185,16 @@
             :if ([:typeof $rnfAtPort] = "num") do={ :set rnfPort [:tonum [:pick $rnfOld ($rnfAtPort + 11) [:find $rnfOld "\n" $rnfAtPort]]] }
         } on-error={}
         :if ([:typeof $rnfPort] != "num") do={ :set rnfPort 0 }
+    }
+    # a port the person gave: taken unless a dst-nat rule that isn't ours uses it
+    :if (($rnfWant = true) && ($rnfGiven > 0) && ($rnfGiven <= 65535) && ($rnfGiven != $rnfPort)) do={
+        :if ([:len [/ip firewall nat find where dst-port=[:tostr $rnfGiven] && !(comment~("^" . $rnfTag))]] = 0) do={
+            :if ($rnfPort != 0) do={ :log info ("remote-nodes: the router's own entry moves from port " . $rnfPort . " to " . $rnfGiven . ", as asked") }
+            :set rnfPort $rnfGiven
+        } else={
+            :log warning ("remote-nodes: port " . $rnfGiven . " is forwarded to something else, so the router's own entry keeps port " . $rnfPort)
+            :set rnfTaken $rnfGiven
+        }
     }
     # a first port, or another one when asked: one that no other dst-nat rule uses
     :if (($rnfWant = true) && (($rnfPort = 0) || ($rnfRenew = true))) do={
@@ -334,7 +370,7 @@
     :if ([:typeof $rnfNow] != "num") do={ :set rnfNow 0 }
 
     # the facts, then what changes all the time
-    :local rnfState ("domestic=" . $rnfDomestic . "\ndomestic_addr=" . $rnfDomAddr . "\nvpn=" . $rnfVpn . "\nvpn_kind=" . $rnfVpnKind . "\nvpn_label=" . $rnfVpnLabel . "\n" . $rnfRoutes . "local_port=" . $rnfPort . "\nlocal_rules=" . $rnfRules . "\ncloud_name=" . $rnfCloudName . "\npublic_addr=" . $rnfPublic . "\nros=" . $rnfRos . "\n")
+    :local rnfState ("domestic=" . $rnfDomestic . "\ndomestic_addr=" . $rnfDomAddr . "\nvpn=" . $rnfVpn . "\nvpn_kind=" . $rnfVpnKind . "\nvpn_label=" . $rnfVpnLabel . "\n" . $rnfRoutes . "local_port=" . $rnfPort . "\nlocal_rules=" . $rnfRules . "\nlocal_port_own=1\nlocal_port_taken=" . $rnfTaken . "\ncloud_name=" . $rnfCloudName . "\npublic_addr=" . $rnfPublic . "\nros=" . $rnfRos . "\n")
     :local rnfText ($rnfState . "free_mem=" . $rnfMem . "\nfree_disk=" . $rnfDisk . "\nupdated=" . $rnfNow . "\n")
 
     # leave the file alone when the facts are the same and it was written under 10 minutes ago
