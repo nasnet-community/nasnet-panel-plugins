@@ -13,7 +13,8 @@ Image: `ghcr.io/nasnet-community/remote-nodes`, for `arm64` and `amd64` routers 
 
 ## Needs
 
-- RouterOS 7.20 or newer: the container's veth carries three addresses, its data folder needs a mount list, and its memory limits only exist from 7.20. On older versions the panel refuses the install, and `pre-install.rsc` stops with a message in the log.
+- RouterOS 7.20 or newer: the container's veth carries three addresses, its data folder needs a mount list, and its memory limit only exists from 7.20. On older versions the panel refuses the install, and `pre-install.rsc` stops with a message in the log.
+- RouterOS 7.23 or newer for the rest of the container's limits. From 192 MB RouterOS slows the container down, which works from 7.20. At 256 MB it stops the container, and 10 seconds after the container stops on its own it starts it again; both of those need 7.23.
 - A router set up by the panel's wizard with a **domestic link** (the `Domestic-WAN` list and the `to-Domestic` routing table) and a **VPN** (the `VPN-WAN` list and the `to-VPN` table).
 - The `container` package, enabled in device-mode.
 - For each node: a Linux server with systemd and SSH access, reachable over the domestic link, with TCP port 443 free.
