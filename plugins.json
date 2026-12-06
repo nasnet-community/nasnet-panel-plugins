@@ -25,7 +25,7 @@
     },
     {
       "id": "remote-nodes",
-      "version": "0.2.3",
+      "version": "0.3.0",
       "visible": false,
       "name": "V2ray/Xray",
       "author": "NASNET Community",
