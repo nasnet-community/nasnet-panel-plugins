@@ -48,6 +48,7 @@
     "preInstall": "scripts/pre-install.rsc",
     "postInstall": "scripts/post-install.rsc",
     "preUninstall": "scripts/pre-uninstall.rsc",
+    "repair": "scripts/repair.rsc",
     "postWizard": "scripts/pre-install.rsc"
   },
   "settingsSchema": "settings.json",

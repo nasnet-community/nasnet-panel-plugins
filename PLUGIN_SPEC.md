@@ -14,6 +14,7 @@ plugins/<plugin-id>/
     pre-install.rsc    runs on the router BEFORE the panel creates the container
     post-install.rsc   runs on the router AFTER the container is created
     pre-uninstall.rsc  runs on the router BEFORE the panel removes the container
+    repair.rsc         runs on the router on demand to put the plugin's router side back
   templates/           optional — config file templates rendered to the router disk
 ```
 
@@ -86,7 +87,7 @@ New plugins take the next free address and register it here.
 | `icon`          | Path to the card icon, relative to the plugin folder           |
 | `architectures` | Container architectures the image supports                     |
 | `container`     | See below                                                      |
-| `scripts`       | Paths to `preInstall`, `postInstall`, `preUninstall` and, optionally, `postWizard` scripts |
+| `scripts`       | Paths to `preInstall`, `postInstall`, `preUninstall`, `repair` and, optionally, `postWizard` scripts |
 | `settingsSchema`| Path to `settings.json`                                        |
 | `minRouterOS`   | Optional. Oldest RouterOS the plugin works on, like `7.11`. An install on an older router is refused with a message |
 | `keepDataOnUninstall` | Optional. `true` when the plugin's data folder holds something hard to recreate (a certificate authority, say). Uninstalling then leaves the folder in place unless the user also asks for its data to be deleted, and a reinstall picks it up again |
@@ -106,6 +107,10 @@ Optional container settings. They apply when the container is created (updating 
 - `user` — `user[:group]`, each a name or a numeric id: `1000:1000`
 - `devices` — devices to hand through, as RouterOS names them: `["serial0"]`
 - `autoRestartInterval` — a RouterOS time (`30s`, `5m`, `1h30m`): restart the container this long after it exits
+
+`scripts.repair`:
+
+Run by the panel when a plugin's routes, firewall rules, scripts or schedulers were deleted (a wizard run, a firewall reset, a manual clean-up) and the plugin should work again without being removed and installed. It runs against the installed plugin: the container, its veth, env list, mounts, settings and data folder are never touched, so env values and plugin data are kept. It re-applies what `pre-install.rsc` and `post-install.rsc` set up (same templating, guarded by comment matches, so it is a no-op on a healthy router) and starts the container if it exists but is stopped. If the container is gone it only logs a warning. Keep it in step with the install scripts.
 
 `scripts.postWizard`:
 
