@@ -424,7 +424,7 @@
 # --- container check -------------------------------------------------------
 # The container, its veth, env list, mounts and data folder are not touched. If it
 # exists but is not running, start it.
-:local rpC [/container find where comment="nasnet:remote-nodes"]
+:local rpC [/container find where name="remote-nodes"]
 :if ([:len $rpC] = 0) do={
     :log warning "remote-nodes: repair found no container, install the plugin instead"
 } else={

@@ -110,7 +110,7 @@ Optional container settings. They apply when the container is created (updating 
 
 `scripts.repair`:
 
-Run by the panel when a plugin's routes, firewall rules, scripts or schedulers were deleted (a wizard run, a firewall reset, a manual clean-up) and the plugin should work again without being removed and installed. It runs against the installed plugin: the container, its veth, env list, mounts, settings and data folder are never touched, so env values and plugin data are kept. It re-applies what `pre-install.rsc` and `post-install.rsc` set up (same templating, guarded by comment matches, so it is a no-op on a healthy router) and starts the container if it exists but is stopped. If the container is gone it only logs a warning. Keep it in step with the install scripts.
+Run by the panel when a plugin's routes, firewall rules, scripts or schedulers were deleted (a wizard run, a firewall reset, a manual clean-up) and the plugin should work again without being removed and installed. It runs against the installed plugin: the container, its veth, env list, mounts, settings and data folder are never touched, so env values and plugin data are kept. It re-applies what `pre-install.rsc` and `post-install.rsc` set up (same templating, guarded by comment matches, so it is a no-op on a healthy router) and finds the container by its name, which is the plugin id, and starts it if it exists but is stopped. If the container is gone it only logs a warning. Keep it in step with the install scripts.
 
 `scripts.postWizard`:
 

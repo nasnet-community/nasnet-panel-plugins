@@ -164,7 +164,7 @@
 # --- container check -------------------------------------------------------
 # The container, its veth, env list, mounts and data folder are not touched. If it
 # exists but is not running, start it.
-:local rpC [/container find where comment="nasnet:telegram-mtproto-local"]
+:local rpC [/container find where name="telegram-mtproto-local"]
 :if ([:len $rpC] = 0) do={
     :log warning "telegram-mtproto-local: repair found no container, install the plugin instead"
 } else={

@@ -32,7 +32,7 @@
 # --- container check -------------------------------------------------------
 # The container, its veth, env list, mounts and data folder are not touched. If it
 # exists but is not running, start it.
-:local rpC [/container find where comment="nasnet:nasnet-monitor"]
+:local rpC [/container find where name="nasnet-monitor"]
 :if ([:len $rpC] = 0) do={
     :log warning "nasnet-monitor: repair found no container, install the plugin instead"
 } else={
