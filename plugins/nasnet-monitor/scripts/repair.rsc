@@ -36,7 +36,7 @@
 :if ([:len $rpC] = 0) do={
     :log warning "nasnet-monitor: repair found no container, install the plugin instead"
 } else={
-    :if ([/container get ($rpC->0) status] != "running") do={
+    :if ([:len [/container find where name="nasnet-monitor" && running]] = 0) do={
         :do { /container start ($rpC->0) } on-error={ :log warning "nasnet-monitor: repair could not start the container" }
     }
     :log info "nasnet-monitor: repair finished"

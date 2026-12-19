@@ -168,7 +168,7 @@
 :if ([:len $rpC] = 0) do={
     :log warning "telegram-mtproto-local: repair found no container, install the plugin instead"
 } else={
-    :if ([/container get ($rpC->0) status] != "running") do={
+    :if ([:len [/container find where name="telegram-mtproto-local" && running]] = 0) do={
         :do { /container start ($rpC->0) } on-error={ :log warning "telegram-mtproto-local: repair could not start the container" }
     }
     :log info "telegram-mtproto-local: repair finished"
