@@ -98,8 +98,8 @@
 }
 
 # start clean: either nothing of ours is here yet, or the wizard wiped it
-:do { /system scheduler remove [find where comment~"^nasnet:remote-nodes:"] } on-error={}
-:do { /system script remove [find where comment~"^nasnet:remote-nodes:"] } on-error={}
+:do { /system scheduler remove [find where comment~"^nasnet:remote-nodes:" || name="nasnet-remote-nodes-facts" || name="nasnet-remote-nodes-facts-boot"] } on-error={}
+:do { /system script remove [find where comment~"^nasnet:remote-nodes:" || name="nasnet-remote-nodes-facts"] } on-error={}
 /system script add name="nasnet-remote-nodes-facts" policy=ftp,read,write,test comment="nasnet:remote-nodes:facts" source={
 :local rnfMount [/container mounts find where list="remote-nodes-data"]
 :if ([:len $rnfMount] > 0) do={
@@ -278,7 +278,7 @@
                     } else={
                         :set rnfNew [/ip firewall nat add chain=dstnat action=dst-nat protocol=tcp in-interface-list=!WAN dst-address-list=$rnfReachList dst-port=$rnfPort to-addresses=$rnfEntry to-ports=$rnfInner comment=($rnfTag . ":hairpin")]
                     }
-                    :if ([:len $rnfFirstNat] > 0) do={ /ip firewall nat move $rnfNew destination=($rnfFirstNat->0) }
+                    :if ([:len $rnfNew] > 0) do={ :local rnfMovedNat false; :foreach cand in=$rnfFirstNat do={ :if ($rnfMovedNat = false) do={ :do { /ip firewall nat move $rnfNew destination=$cand; :set rnfMovedNat true } on-error={} } }; :if ($rnfMovedNat = false && [:len $rnfFirstNat] > 0) do={ :log warning "remote-nodes: could not move a dst-nat rule to the top, it stays where it was added" } }
                 }
             }
             # a device at home that dials the public address is not routed away by the wizard's rules
@@ -288,7 +288,7 @@
             } else={
                 :local rnfFirstMangle [/ip firewall mangle find where chain=prerouting && !(comment~("^" . $rnfTag . ":"))]
                 :local rnfNewMangle [/ip firewall mangle add chain=prerouting action=accept protocol=tcp in-interface-list=!WAN dst-address-list=$rnfReachList dst-port=$rnfPort comment=($rnfTag . ":hairpin")]
-                :if ([:len $rnfFirstMangle] > 0) do={ /ip firewall mangle move $rnfNewMangle destination=($rnfFirstMangle->0) }
+                :if ([:len $rnfNewMangle] > 0) do={ :local rnfMovedMangle false; :foreach cand in=$rnfFirstMangle do={ :if ($rnfMovedMangle = false) do={ :do { /ip firewall mangle move $rnfNewMangle destination=$cand; :set rnfMovedMangle true } on-error={} } }; :if ($rnfMovedMangle = false && [:len $rnfFirstMangle] > 0) do={ :log warning "remote-nodes: could not move a mangle rule to the top, it stays where it was added" } }
             }
         } on-error={ :log warning "remote-nodes: could not set up the rules of the router's own entry" }
     } else={
@@ -409,10 +409,10 @@
 # the first read of router/state is current. Nothing is exposed on the router until
 # This router is switched on in the dashboard.
 :if ([:len [/system script find where comment="nasnet:remote-nodes:facts"]] > 0) do={
-    :if ([:len [/system scheduler find where comment="nasnet:remote-nodes:facts"]] = 0) do={
+    :if ([:len [/system scheduler find where comment="nasnet:remote-nodes:facts" || name="nasnet-remote-nodes-facts"]] = 0) do={
         :do { /system scheduler add name="nasnet-remote-nodes-facts" interval=1m policy=ftp,read,write,test on-event="/system script run nasnet-remote-nodes-facts" comment="nasnet:remote-nodes:facts" } on-error={ :log warning "remote-nodes: could not add the 5 minute scheduler" }
     }
-    :if ([:len [/system scheduler find where comment="nasnet:remote-nodes:facts-boot"]] = 0) do={
+    :if ([:len [/system scheduler find where comment="nasnet:remote-nodes:facts-boot" || name="nasnet-remote-nodes-facts-boot"]] = 0) do={
         :do { /system scheduler add name="nasnet-remote-nodes-facts-boot" start-time=startup policy=ftp,read,write,test on-event=":delay 60s; /system script run nasnet-remote-nodes-facts" comment="nasnet:remote-nodes:facts-boot" } on-error={ :log warning "remote-nodes: could not add the boot scheduler" }
     }
     :do { /system script run nasnet-remote-nodes-facts } on-error={ :log warning "remote-nodes: the facts script failed to run" }

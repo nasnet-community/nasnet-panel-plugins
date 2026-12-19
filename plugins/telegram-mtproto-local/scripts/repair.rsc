@@ -79,7 +79,7 @@
                 } else={
                     :set id2 [/ip firewall nat add chain=dstnat action=dst-nat protocol=tcp in-interface-list=!WAN dst-address-list=$mtlList dst-port=$mtlPort to-addresses=$mtlProxy to-ports=$mtlInner comment=($mtlTag . ":hairpin")]
                 }
-                :if ([:len $firstNat] > 0) do={ /ip firewall nat move $id2 destination=($firstNat->0) }
+                :if ([:len $id2] > 0) do={ :local mtlMovedNat false; :foreach cand in=$firstNat do={ :if ($mtlMovedNat = false) do={ :do { /ip firewall nat move $id2 destination=$cand; :set mtlMovedNat true } on-error={} } }; :if ($mtlMovedNat = false && [:len $firstNat] > 0) do={ :log warning "telegram-mtproto-local: could not move a dst-nat rule to the top, it stays where it was added" } }
             }
         }
 
@@ -96,7 +96,7 @@
                 :if ($role = "replies") do={ :set id2 [/ip firewall mangle add chain=prerouting action=mark-routing new-routing-mark=to-Domestic passthrough=no protocol=tcp src-address=$mtlProxy src-port=$mtlInner dst-address-list=!LOCAL-IP comment=($mtlTag . ":replies")] }
                 :if ($role = "cover") do={ :set id2 [/ip firewall mangle add chain=prerouting action=mark-routing new-routing-mark=to-Domestic passthrough=no src-address=$mtlCover dst-address-list=!LOCAL-IP comment=($mtlTag . ":cover")] }
                 :if ($role = "foreign") do={ :set id2 [/ip firewall mangle add chain=prerouting action=mark-routing new-routing-mark=to-Foreign passthrough=no src-address=$mtlProxy dst-address-list=!LOCAL-IP comment=($mtlTag . ":foreign")] }
-                :if ([:len $firstMangle] > 0) do={ /ip firewall mangle move $id2 destination=($firstMangle->0) }
+                :if ([:len $id2] > 0) do={ :local mtlMovedMangle false; :foreach cand in=$firstMangle do={ :if ($mtlMovedMangle = false) do={ :do { /ip firewall mangle move $id2 destination=$cand; :set mtlMovedMangle true } on-error={} } }; :if ($mtlMovedMangle = false && [:len $firstMangle] > 0) do={ :log warning "telegram-mtproto-local: could not move a mangle rule to the top, it stays where it was added" } }
             }
         }
     }

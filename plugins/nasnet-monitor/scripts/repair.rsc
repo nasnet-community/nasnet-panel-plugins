@@ -17,7 +17,7 @@
 }
 :log info "nasnet-monitor: applying Safe Route configuration completed"
 
-:if ([:len [/system/scheduler find where comment="nasnet-monitor:daily-restart"]] = 0) do={
+:if ([:len [/system/scheduler find where comment="nasnet-monitor:daily-restart" || name="nasnet-monitor-daily-restart"]] = 0) do={
 
     /system/scheduler add \
         name="nasnet-monitor-daily-restart" \
