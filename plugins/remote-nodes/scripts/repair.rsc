@@ -34,7 +34,8 @@
 #   local_port_own=1     this script takes a port the person gave (router/request)
 #   local_port_taken=    the last port given that another dst-nat rule uses, so the
 #                        entry kept its port; 0 when none
-#   cloud_name=          the router's IP Cloud name; empty when it has none
+#   cloud_name=          the router's IP Cloud name; empty when it has none. Only releases
+#                        before 0.5.0 read it, to put it in links
 #   public_addr=         the router's address as IP Cloud sees it; empty when unknown
 #   ros=                 RouterOS version, like 7.24.5
 #   free_mem=            free memory in bytes
@@ -52,7 +53,8 @@
 # The plugin's own entry is an Xray inbound in the container, on 192.168.150.1 port 8443.
 # The plugin says what it wants of the router in small files beside router/state:
 #   router/local     holds "on" while the entry is switched on; absent means off
-#   router/host      a name of the person's own for the entry, when one is set
+#   router/host      the name or address the entry's links carry, when it is set by hand or
+#                    is the last one IP Cloud reported
 #   router/request   "new-port": pick another port once; "port=N": move to port N, unless
 #                    another dst-nat rule uses it; the script removes the file either way
 # While router/local says on, the script keeps a dst-nat rule from a port on the
@@ -226,7 +228,7 @@
     :do { :set rnfPublic [:tostr [/ip cloud get public-address]] } on-error={}
 
     # what a device at home dials to reach the entry: the public address, the router's own on the
-    # domestic link, and what a name set by hand points at. Compared as text, since an address read
+    # domestic link, and what router/host says or points at. Compared as text, since an address read
     # back from the list is not a string. The list comes before the rules that name it: a rule whose
     # list isn't there yet shows as invalid until it is.
     :local rnfReach [:toarray ""]
@@ -240,7 +242,10 @@
                 :local rnfNl [:find $rnfHost "\n"]
                 :if ([:typeof $rnfNl] = "num") do={ :set rnfHost [:pick $rnfHost 0 $rnfNl] }
                 :if ([:len $rnfHost] > 0) do={
-                    :local rnfAt [:tostr [:resolve $rnfHost]]
+                    # an address is taken as it is; only a name needs DNS
+                    :local rnfAt [:toip $rnfHost]
+                    :if ([:typeof $rnfAt] != "ip") do={ :set rnfAt [:resolve $rnfHost] }
+                    :set rnfAt [:tostr $rnfAt]
                     :if (($rnfAt != $rnfPublic) && ($rnfAt != $rnfDomAddr)) do={ :set rnfReach ($rnfReach, $rnfAt) }
                 }
             } on-error={}

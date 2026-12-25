@@ -93,7 +93,7 @@
         }
     }
 
-    # what only the router knows
+    # what only the router knows; address= is the IP Cloud name, which only older images put in links
     :local mtlCloudName ""
     :local mtlPublic ""
     :local mtlCloud ""
@@ -111,7 +111,8 @@
         }
     }
 
-    # the hairpin catches what phones at home dial: the public address, the router's own, an address set by hand
+    # the hairpin catches what phones at home dial: the public address, the router's own, and the one in
+    # router/host, which is set by hand or is the last one IP Cloud reported
     :local mtlWant [:toarray ""]
     :if ([:len $mtlPublic] > 0) do={ :set mtlWant ($mtlWant, $mtlPublic) }
     :if ([:len $mtlWan] > 0) do={ :set mtlWant ($mtlWant, $mtlWan) }
@@ -120,7 +121,14 @@
         :local mtlHost [/file get ($hostFile->0) contents]
         :local nl [:find $mtlHost "\n"]
         :if ([:typeof $nl] = "num") do={ :set mtlHost [:pick $mtlHost 0 $nl] }
-        :if ([:len $mtlHost] > 0) do={ :do { :set mtlWant ($mtlWant, [:resolve $mtlHost]) } on-error={} }
+        # an address is taken as it is; only a name needs DNS
+        :if ([:len $mtlHost] > 0) do={
+            :do {
+                :local mtlAt [:toip $mtlHost]
+                :if ([:typeof $mtlAt] != "ip") do={ :set mtlAt [:resolve $mtlHost] }
+                :set mtlWant ($mtlWant, $mtlAt)
+            } on-error={}
+        }
     }
     # only entries this script added, whatever goes wrong above
     :foreach e in=[/ip firewall address-list find where list=$mtlList && comment=($mtlTag . ":public")] do={
