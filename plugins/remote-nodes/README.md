@@ -1,6 +1,6 @@
 # V2ray/Xray
 
-Runs an Xray entry on the router itself and manages Linux nodes from it, with no separate panel. One router has its own entry, "This router", and manages up to 3 nodes and 10 subscriptions. A subscription is a name with one `vless://` link (and QR code) per place it is switched on for, a traffic counter and an on/off switch.
+Runs an Xray entry on the router itself and manages Linux nodes from it, with no separate panel. One router has its own entry, "This router" (the dashboard calls it "Local node"), and manages up to 3 nodes and 10 subscriptions. A subscription is a name with one `vless://` link (and QR code) per place it is switched on for, a traffic counter and an on/off switch.
 
 Clients connect to the router or to a node:
 
@@ -76,7 +76,7 @@ The file is rewritten when a fact changes and at least every 10 minutes, to spar
 
 - Install: the panel creates the veth with its four addresses, puts the exit classes on the router if they aren't there, creates the data mount, runs `pre-install.rsc`, creates and starts the container, then runs `post-install.rsc`. Nothing is exposed on the router until This router is switched on.
 - Uninstall: `pre-uninstall.rsc` removes the script, its schedulers and the rules of This router, and the panel removes the container; the exit classes stay, since every container uses them. The data stays unless you also choose to delete it in the uninstall dialog; installing again picks the folder up, with its nodes and subscriptions.
-- The data is in `nasnet-panel/container-volumes/remote-nodes/remote-nodes/data` on the panel's storage. It holds the certificate authority every node trusts. Without it each node has to be set up again, so keep an exported backup from the dashboard's Settings.
+- The data is in `nasnet-panel/container-volumes/remote-nodes/remote-nodes/data` on the panel's storage. It holds the certificate authority every node trusts. Without it each node has to be set up again, so keep an exported backup from the dashboard's Backup tab.
 
 ## Troubleshooting
 
