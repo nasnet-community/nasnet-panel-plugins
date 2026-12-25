@@ -4,7 +4,7 @@ Runs an Xray entry on the router itself and manages Linux nodes from it, with no
 
 Clients connect to the router or to a node:
 
-- **This router** needs no server. Switched on in the dashboard, the router opens one port on its domestic link, and clients connect to it there by the router's IP Cloud name (or a name of your own). It is off until you switch it on.
+- **This router** needs no server. Switched on in the dashboard, the router opens one port on its domestic link, and clients connect to it there by the router's address (or a name or address of your own). It is off until you switch it on.
 - **A node** is a Linux server. Give the plugin its address and SSH login, and it installs NASNET's node software there and keeps it up to date. Traffic from a node's clients comes through a tunnel that the router opens to the node over its domestic link.
 
 Either way the traffic leaves the router through its VPN. So entry needs both a domestic link and a VPN. Without either, nodes can still be managed (status, updates), entry stays off, and the dashboard says which piece is missing.
@@ -18,7 +18,7 @@ Image: `ghcr.io/nasnet-community/remote-nodes`, for `arm64` and `amd64` routers 
 - A router set up by the panel's wizard with a **domestic link** (the `Domestic-WAN` list and the `to-Domestic` routing table) and a **VPN** (the `VPN-WAN` list and the `to-VPN` table).
 - The `container` package, enabled in device-mode.
 - For each node: a Linux server with systemd and SSH access, reachable over the domestic link, with TCP port 443 free.
-- For This router: IP Cloud switched on (the wizard does that), or a name of your own that points at the router's address on the domestic link. If another router sits in front of this one, it has to forward the port too; the dashboard says which.
+- For This router: nothing more when the router's address on the domestic link is a public one. If another router sits in front of this one, it has to forward the port too (the dashboard says which), and links carry its public address: the last one IP Cloud reported, or the one you type in the dashboard.
 
 ## Settings
 
@@ -55,18 +55,19 @@ Open the dashboard from the panel, which proxies it.
 | `local_rules`                                  | `1` while the forward from that port to This router is in place      |
 | `local_port_own`                               | `1`: the script takes a port of your own                             |
 | `local_port_taken`                             | a port you gave that another forward uses; `0` when none             |
-| `cloud_name`, `public_addr`                    | the router's IP Cloud name, and its address as IP Cloud sees it      |
+| `cloud_name`                                   | the router's IP Cloud name; only releases before 0.5.0 read it       |
+| `public_addr`                                  | the router's address as IP Cloud sees it                             |
 | `ros`                                          | the RouterOS version                                                 |
 | `free_mem`, `free_disk`                        | free memory and free flash, in bytes                                 |
 | `updated`                                      | unix time of the write                                               |
 
 `domestic_addr` is how the plugin learns that the router's address on the domestic link changed (a PPPoE session that came back, a new DHCP lease, a wizard run): it restarts Xray on each node then, because a tunnel connection made from the old address is dead and a node holds on to it for many minutes. The script runs every minute, so the plugin sees the change within about a minute. The address is the first one on the first running interface of the `Domestic-WAN` list, so a static address, a lease and a PPPoE session are all found the same way.
 
-The plugin leaves the script what it wants in small files next to `router/state`: `router/local` holds `on` while This router is switched on, `router/host` holds a name of your own when one is set, and `router/request` holds `new-port` once when you ask for another port at random, or `port=` and the port when you give one. While `router/local` says `on`, the script keeps:
+The plugin leaves the script what it wants in small files next to `router/state`: `router/local` holds `on` while This router is switched on, `router/host` holds the name or address in links when you set one or it is the last one IP Cloud reported, and `router/request` holds `new-port` once when you ask for another port at random, or `port=` and the port when you give one. While `router/local` says `on`, the script keeps:
 
 - a random port between 20000 and 60000, or the one you gave, the same one through off and on, a firewall reset and a wizard run, until you ask for another. A port you give that another `dst-nat` rule already uses is left alone: the script keeps the port it has and reports the one you gave as `local_port_taken` until the next request;
 - a `dst-nat` rule from that port on the `Domestic-WAN` list to `192.168.150.1:8443`;
-- a second `dst-nat` rule and a `mangle` rule for devices at home, so the same link works on your own Wi-Fi: they match the addresses in the list `nasnet-remote-nodes-local` (the router's public address, its address on the domestic link, and what your own name points at).
+- a second `dst-nat` rule and a `mangle` rule for devices at home, so the same link works on your own Wi-Fi: they match the addresses in the list `nasnet-remote-nodes-local` (the router's public address, its address on the domestic link, and what `router/host` holds or points at).
 
 Every rule and list entry has a comment starting with `nasnet:remote-nodes:local:`. Switching This router off removes the rules within a minute and keeps the port number.
 
