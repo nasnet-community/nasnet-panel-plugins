@@ -8,7 +8,7 @@ Image: `ghcr.io/nasnet-community/mtproto-local`, source [nasnet-community/mtprot
 
 - A router set up by the panel's wizard with a **domestic link** (the `Domestic-WAN` list and the `to-Domestic` and `to-Foreign` routing tables). On a router without one the dashboard says so and the proxy stays off.
 - A way in from outside: most homes need a TCP port forward on the ISP modem, to the router's domestic address. A line behind CGNAT can't take incoming connections at all.
-- IP Cloud on (`/ip cloud set ddns-enabled=yes`) for the address in links, or an address typed in the dashboard's Settings.
+- An address for links. When the router's address on the domestic link is a public one, that is it. Behind an ISP modem it is the last public address IP Cloud reported, or one typed in the dashboard's Settings.
 
 ## Settings
 
