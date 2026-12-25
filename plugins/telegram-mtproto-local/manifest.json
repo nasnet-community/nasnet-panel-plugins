@@ -1,7 +1,7 @@
 {
   "id": "telegram-mtproto-local",
   "name": "Local MTProto",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "visible": true,
   "author": "NASNET Community",
   "license": "MIT",
