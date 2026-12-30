@@ -14,7 +14,7 @@
     },
     {
       "id": "telegram-mtproto-local",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "visible": true,
       "name": "Local MTProto",
       "author": "NASNET Community",
@@ -25,7 +25,7 @@
     },
     {
       "id": "remote-nodes",
-      "version": "0.5.1",
+      "version": "0.6.0",
       "visible": true,
       "name": "V2ray/Xray",
       "author": "NASNET Community",
