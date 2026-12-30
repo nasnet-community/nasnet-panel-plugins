@@ -91,6 +91,7 @@ New plugins take the next free address and register it here.
 | `settingsSchema`| Path to `settings.json`                                        |
 | `minRouterOS`   | Optional. Oldest RouterOS the plugin works on, like `7.11`. An install on an older router is refused with a message |
 | `keepDataOnUninstall` | Optional. `true` when the plugin's data folder holds something hard to recreate (a certificate authority, say). Uninstalling then leaves the folder in place unless the user also asks for its data to be deleted, and a reinstall picks it up again |
+| `permissions`   | Optional. What the plugin may do through the panel's plugin API, see [Plugin API](#plugin-api) |
 
 `container`:
 
@@ -115,6 +116,52 @@ Run by the panel when a plugin's routes, firewall rules, scripts or schedulers w
 `scripts.postWizard`:
 
 The wizard wipes every script and scheduler on the router. A `postWizard` script is run after a wizard run to put back what the plugin set up; point it at `pre-install.rsc` if that script only puts things back. The panel keeps a copy of it on the router from install on, so running it needs no network. An update keeps the new version's copy and runs it once, with the container stopped, so the router side follows the new version. Plugins without one are left as the wizard leaves them.
+
+## Plugin API
+
+A plugin can call the panel over HTTP from its container. It declares what it needs in `manifest.json`:
+
+```json
+"permissions": ["notifications:write"]
+```
+
+| Permission | Allows |
+| ---------- | ------ |
+| `notifications:write` | Add notifications and resolve the plugin's own |
+| `notifications:read`  | Read every notification, from the panel and from all plugins |
+
+With at least one permission the panel sets two variables on the container, on install and again on every update:
+
+- `NASNET_PANEL_URL`: the panel's address, `http://192.168.50.2`
+- `NASNET_PANEL_TOKEN`: the plugin's token, sent as `Authorization: Bearer <token>`
+
+Read both at startup and store neither: each install and update makes a new token, and uninstalling revokes it. An older panel sets neither, and a permission the panel doesn't know is ignored, so a plugin must work without them.
+
+The API answers only on the management network, so call it from the plugin's `192.168.50.0/24` address. A token works only from the addresses its plugin's veth has there, set on install and update; from anywhere else the answer is `403`. Responses use the panel's envelope, `{ "status", "message", "data", "error" }`.
+
+`POST /api/plugin-api/notifications` adds a notification:
+
+```json
+{
+  "title": "Starlink dish is not responding",
+  "message": "Check that it has power and that its cable is connected.",
+  "severity": "warning",
+  "key": "starlink-unreachable"
+}
+```
+
+- `title`: required, up to 120 characters
+- `message`: up to 1000 characters
+- `severity`: `info` (default), `warning` or `critical`
+- `key`: names an ongoing problem, up to 64 letters, digits, `.`, `_`, `:` or `-`, starting with a letter or digit. While the notification is unresolved, posting the same key updates it instead of adding another, and it becomes unread again only if the severity goes up. Leave it out for one-time events. Two plugins can use the same key
+
+The panel shows the text as sent, in every language, with the plugin's `name` as its source.
+
+`DELETE /api/plugin-api/notifications/<key>` marks the plugin's notification as resolved when the problem is gone. It stays in the list, and the next post with that key adds a new one. It also succeeds when there is nothing to resolve.
+
+`GET /api/plugin-api/notifications?after=<id>&limit=<n>` returns notifications with an id above `after`, oldest first, up to `limit` (1 to 200, 50 by default). Keep the last id seen and pass it next time. Updates to an existing notification don't give it a new id, so they don't show up again. Reading doesn't mark anything as read for the user.
+
+The panel keeps the newest 200 notifications. Limits per plugin: 20 writes at once, then one every 10 seconds; 20 reads at once, then one per second. Past them the answer is `429`: wait and try again.
 
 ## settings.json
 
