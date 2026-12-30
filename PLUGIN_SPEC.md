@@ -143,23 +143,23 @@ The API answers only on the management network, so call it from the plugin's `19
 
 ```json
 {
-  "title": "Starlink dish is not responding",
-  "message": "Check that it has power and that its cable is connected.",
+  "code": "node-unreachable",
+  "params": { "name": "Berlin" },
   "severity": "warning",
-  "key": "starlink-unreachable"
+  "key": "node-3-unreachable"
 }
 ```
 
-- `title`: required, up to 120 characters
-- `message`: up to 1000 characters
+- `code`: required, names the text to show: up to 64 lowercase letters, digits or `-`, starting with a letter or digit
+- `params`: the values the text needs, as strings: up to 10, each up to 200 characters, with names of up to 32 letters or digits, starting with a letter
 - `severity`: `info` (default), `warning` or `critical`
 - `key`: names an ongoing problem, up to 64 letters, digits, `.`, `_`, `:` or `-`, starting with a letter or digit. While the notification is unresolved, posting the same key updates it instead of adding another, and it becomes unread again only if the severity goes up. Leave it out for one-time events. Two plugins can use the same key
 
-The panel shows the text as sent, in every language, with the plugin's `name` as its source.
+A plugin sends no text. The panel has the title and message of each code in every language, in `notifications.plugins.<plugin id>.<code>` of `frontend/src/i18n/locales/<language>/tools.json`, where `{{name}}` stands for the param `name`. Add the texts of a new code to the panel before the plugin sends it: a panel that doesn't know a code shows a general text with the code in it. The codes are the plugin's own, so two plugins can use the same one. The plugin's `name` is shown as the source.
 
 `DELETE /api/plugin-api/notifications/<key>` marks the plugin's notification as resolved when the problem is gone. It stays in the list, and the next post with that key adds a new one. It also succeeds when there is nothing to resolve.
 
-`GET /api/plugin-api/notifications?after=<id>&limit=<n>` returns notifications with an id above `after`, oldest first, up to `limit` (1 to 200, 50 by default). Keep the last id seen and pass it next time. Updates to an existing notification don't give it a new id, so they don't show up again. Reading doesn't mark anything as read for the user.
+`GET /api/plugin-api/notifications?after=<id>&limit=<n>` returns notifications with an id above `after`, with their `source`, `code` and `params`, oldest first, up to `limit` (1 to 200, 50 by default). Keep the last id seen and pass it next time. Updates to an existing notification don't give it a new id, so they don't show up again. Reading doesn't mark anything as read for the user.
 
 The panel keeps the newest 200 notifications. Limits per plugin: 20 writes at once, then one every 10 seconds; 20 reads at once, then one per second. Past them the answer is `429`: wait and try again.
 
