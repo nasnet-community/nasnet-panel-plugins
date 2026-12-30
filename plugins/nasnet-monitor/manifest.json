@@ -1,7 +1,7 @@
 {
   "id": "nasnet-monitor",
   "name": "NASNET Monitor",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "visible": true,
   "author": "NASNET Community",
   "license": "MIT",
@@ -40,6 +40,7 @@
       }
     ]
   },
+  "permissions": ["notifications:write"],
   "scripts": {
     "preInstall": "scripts/pre-install.rsc",
     "postInstall": "scripts/post-install.rsc",
